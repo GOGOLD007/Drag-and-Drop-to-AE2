@@ -1,0 +1,8 @@
+modLoader="javafml"
+loaderVersion="[47,)"
+license="MIT"
+
+[[mods]]
+modId="searchdragtest"
+version="0.0.0"
+displayName="AE2 Search Drag self-test (dev only)"

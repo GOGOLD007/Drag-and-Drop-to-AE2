@@ -1,0 +1,34 @@
+modLoader="javafml"
+loaderVersion="${loader_version_range}"
+license="MIT"
+
+[[mods]]
+modId="ae2searchdrag"
+version="${version}"
+displayName="AE2 Search Drag"
+description='''
+Drag an item or fluid from JEI, EMI or REI onto the search box of an Applied Energistics 2 terminal
+to search for it by name.
+Client-side only.
+'''
+
+[[dependencies.ae2searchdrag]]
+    modId="forge"
+    mandatory=true
+    versionRange="${forge_version_range}"
+    ordering="NONE"
+    side="CLIENT"
+
+[[dependencies.ae2searchdrag]]
+    modId="minecraft"
+    mandatory=true
+    versionRange="${minecraft_version_range}"
+    ordering="NONE"
+    side="CLIENT"
+
+[[dependencies.ae2searchdrag]]
+    modId="ae2"
+    mandatory=true
+    versionRange="[15,)"
+    ordering="AFTER"
+    side="CLIENT"

@@ -1,0 +1,108 @@
+plugins {
+    id 'eclipse'
+    id 'idea'
+    id 'net.minecraftforge.gradle' version '[6.0.24,6.2)'
+}
+
+group = 'dev.searchdrag'
+version = searchdrag_version
+base.archivesName = 'ae2-search-drag'
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(17)
+
+sourceSets {
+    // Dev-only self-test (never in the jar): builds an AE2 terminal in a new world and opens it, so the
+    // drag can be checked in runClient. Does nothing unless SEARCHDRAG_SELFTEST is set.
+    devtest {
+        compileClasspath += sourceSets.main.compileClasspath + sourceSets.main.output
+    }
+}
+
+minecraft {
+    mappings channel: 'official', version: minecraft_version
+    copyIdeResources = true
+
+    runs {
+        configureEach {
+            workingDirectory project.file('run')
+            property 'forge.logging.console.level', 'info'
+            // Lets AE2's (SRG-named) mixins apply in the dev client.
+            property 'mixin.env.remapRefMap', 'true'
+            property 'mixin.env.refMapRemappingFile', "${projectDir}/build/createSrgToMcp/output.srg"
+            mods {
+                ae2searchdrag {
+                    source sourceSets.main
+                }
+                searchdragtest {
+                    source sourceSets.devtest
+                }
+            }
+        }
+        client {}
+    }
+}
+
+// Forge's Maven first (it mirrors Central and avoids Central's rate limits), then Modrinth's Maven for
+// the item-list mods and AE2.
+def forgeMirror = repositories.maven {
+    name = 'ForgeMirror'
+    url = 'https://maven.minecraftforge.net/'
+}
+repositories.remove(forgeMirror)
+repositories.addFirst(forgeMirror)
+repositories {
+    // Not exclusiveContent: ForgeGradle serves the remapped (fg.deobf) copies under the same group.
+    maven {
+        name = 'Modrinth'
+        url = 'https://api.modrinth.com/maven'
+        content { includeGroup 'maven.modrinth' }
+    }
+}
+
+dependencies {
+    minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
+
+    // The mod talks to AE2 only through reflection, so AE2 isn't needed to compile.
+    compileOnly fg.deobf("maven.modrinth:jei:${jei_version}") { transitive = false }
+    compileOnly fg.deobf("maven.modrinth:emi:${emi_version}") { transitive = false }
+    compileOnly fg.deobf("maven.modrinth:rei:${rei_version}") { transitive = false }
+
+    devtestCompileOnly fg.deobf("maven.modrinth:ae2:${ae2_version}") { transitive = false }
+
+    // Dev client: AE2 plus one item list, picked with -Pviewer=jei|emi|rei (default jei).
+    runtimeOnly fg.deobf("maven.modrinth:ae2:${ae2_version}") { transitive = false }
+    runtimeOnly fg.deobf("maven.modrinth:guideme:${guideme_version}") { transitive = false }
+    def viewer = findProperty('viewer') ?: 'jei'
+    if (viewer == 'jei') {
+        runtimeOnly fg.deobf("maven.modrinth:jei:${jei_version}") { transitive = false }
+        runtimeOnly fg.deobf("maven.modrinth:mezzconfig:${mezz_config_version}") { transitive = false }
+    } else if (viewer == 'emi') {
+        runtimeOnly fg.deobf("maven.modrinth:emi:${emi_version}") { transitive = false }
+    } else if (viewer == 'rei') {
+        runtimeOnly fg.deobf("maven.modrinth:rei:${rei_version}") { transitive = false }
+        runtimeOnly fg.deobf("maven.modrinth:architectury-api:${architectury_version}") { transitive = false }
+        runtimeOnly fg.deobf("maven.modrinth:cloth-config:${cloth_config_version}") { transitive = false }
+    } else {
+        throw new GradleException("Unknown viewer '${viewer}'; use jei, emi or rei")
+    }
+}
+
+tasks.named('processResources', ProcessResources).configure {
+    def props = [version: searchdrag_version, minecraft_version_range: minecraft_version_range,
+                 forge_version_range: forge_version_range, loader_version_range: loader_version_range]
+    inputs.properties props
+    filesMatching('META-INF/mods.toml') {
+        expand props
+    }
+}
+
+tasks.named('jar', Jar).configure {
+    manifest {
+        attributes([
+            'Specification-Title'   : 'ae2searchdrag',
+            'Implementation-Title'  : 'AE2 Search Drag',
+            'Implementation-Version': project.version,
+        ])
+    }
+    finalizedBy 'reobfJar'
+}
