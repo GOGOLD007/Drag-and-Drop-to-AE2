@@ -43,3 +43,7 @@ With `SEARCHDRAG_SELFTEST=terminal` (or `crafting`, `pattern`, `access`) set, th
 the terminal is open it writes the search box's position and text to `run/searchdrag-test/state.txt`,
 so a real mouse drag can be scripted (for example with `xdotool` under Xvfb) and checked. It was
 tested that way with JEI 15.75, EMI 1.1.24 and REI 12.1.785 on AE2 15.4.12.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
